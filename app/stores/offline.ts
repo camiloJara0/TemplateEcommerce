@@ -438,7 +438,7 @@ export const useOfflineStore = defineStore('offline', () => {
   function exportPending() {
     if (typeof window === 'undefined') return
     const payload: OutboxExport = {
-      app: 'CommerceOS',
+      app: 'URStore',
       version: 1,
       exportedAt: new Date().toISOString(),
       items: pending.value.map(p => ({ ...p }))
@@ -454,7 +454,7 @@ export const useOfflineStore = defineStore('offline', () => {
 
   async function importPending(parsed: unknown) {
     const payload = parsed as Partial<OutboxExport>
-    if (payload?.app !== 'CommerceOS' || !Array.isArray(payload.items)) {
+    if (payload?.app !== 'URStore' || !Array.isArray(payload.items)) {
       throw new Error('Archivo de sincronización inválido')
     }
     for (const item of payload.items) {

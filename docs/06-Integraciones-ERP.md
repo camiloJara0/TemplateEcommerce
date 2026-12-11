@@ -1,6 +1,6 @@
 # 6 · Integraciones con sistemas de facturación y ERP
 
-**CommerceOS — Requerimientos y plan de implementación**
+**URStore — Requerimientos y plan de implementación**
 Versión 1.0 · 09/10/2026 · Audiencia: PO, negocio, arquitecto y equipo de desarrollo
 
 | Campo | Valor |
@@ -31,7 +31,7 @@ Versión 1.0 · 09/10/2026 · Audiencia: PO, negocio, arquitecto y equipo de des
 
 ## 0. Contexto del proyecto
 
-CommerceOS es una plataforma de comercio electrónico tipo Shopify compuesta por:
+URStore es una plataforma de comercio electrónico tipo Shopify compuesta por:
 
 - **Storefront** Nuxt 4 con constructor visual de páginas.
 - **Panel administrativo** con 18 módulos (productos, inventario, pedidos, pagos, configuración…).
@@ -679,7 +679,7 @@ Cada requerimiento incluye descripción funcional, criterios de aceptación y su
 |---|---|
 | **RF / HU** | RF-054 · HU-053 |
 | **Prioridad** | Alta |
-| **Descripción** | Traducir el JSON propio de cada proveedor al diseño de datos de CommerceOS. |
+| **Descripción** | Traducir el JSON propio de cada proveedor al diseño de datos de URStore. |
 
 **Criterios de aceptación**
 1. Cada proveedor declara su **adaptador de normalización** por dominio (producto, inventario, compra, venta).
@@ -1159,7 +1159,7 @@ Supuesto: el proveedor devuelve un producto con su propia estructura y la plataf
 }
 ```
 
-**Traducción al modelo de CommerceOS:**
+**Traducción al modelo de URStore:**
 
 | Campo externo | Regla | Campo destino | Notas |
 |---|---|---|---|

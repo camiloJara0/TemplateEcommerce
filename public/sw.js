@@ -1,7 +1,7 @@
-/* CommerceOS Service Worker — Push notifications + Background sync */
+/* URStore Service Worker — Push notifications + Background sync */
 
-const CACHE_NAME = 'commerceos-v1'
-const OFFQUEUE = 'commerceos-outbox'
+const CACHE_NAME = 'URStore-v1'
+const OFFQUEUE = 'URStore-outbox'
 
 /* ===== Push Notification ===== */
 self.addEventListener('push', (event) => {
@@ -11,10 +11,10 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data.json()
   } catch {
-    payload = { title: 'CommerceOS', body: event.data.text() }
+    payload = { title: 'URStore', body: event.data.text() }
   }
 
-  const title = payload.title || 'CommerceOS'
+  const title = payload.title || 'URStore'
   const options = {
     body: payload.body || '',
     icon: '/pwa-192x192.png',
@@ -50,7 +50,7 @@ self.addEventListener('notificationclick', (event) => {
 
 /* ===== Background Sync ===== */
 self.addEventListener('sync', (event) => {
-  if (event.tag === 'commerceos-sync') {
+  if (event.tag === 'URStore-sync') {
     event.waitUntil(syncOutbox())
   }
 })
@@ -88,7 +88,7 @@ async function syncOutbox() {
 
 function openDB() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('commerceos-offline')
+    const request = indexedDB.open('URStore-offline')
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
   })

@@ -29,7 +29,7 @@ const accountLinks = [
             class="size-4 text-theme-on-brand"
           />
         </div>
-        <span class="font-semibold">{{ appConfig.app?.name || 'CommerceOS' }}</span>
+        <span class="font-semibold">{{ appConfig.app?.name || 'URStore' }}</span>
       </div>
     </template>
 

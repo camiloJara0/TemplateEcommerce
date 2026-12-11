@@ -20,7 +20,7 @@ const appConfig = useAppConfig()
               class="size-5 text-white"
             />
           </div>
-          <span class="font-semibold text-lg">{{ appConfig.app?.name || 'CommerceOS' }}</span>
+          <span class="font-semibold text-lg">{{ appConfig.app?.name || 'URStore' }}</span>
         </NuxtLink>
 
         <div class="max-w-md animate-fade-up">
@@ -34,7 +34,7 @@ const appConfig = useAppConfig()
         </div>
 
         <p class="text-xs text-theme-muted">
-          © {{ new Date().getFullYear() }} {{ appConfig.app?.name || 'CommerceOS' }}
+          © {{ new Date().getFullYear() }} {{ appConfig.app?.name || 'URStore' }}
         </p>
       </div>
     </div>
@@ -52,7 +52,7 @@ const appConfig = useAppConfig()
               class="size-4 text-theme-on-brand"
             />
           </div>
-          <span class="font-semibold">{{ appConfig.app?.name || 'CommerceOS' }}</span>
+          <span class="font-semibold">{{ appConfig.app?.name || 'URStore' }}</span>
         </NuxtLink>
         <div class="ml-auto">
           <NavigationThemeToggle />

@@ -1,6 +1,6 @@
 # 3 · Manual de Usuario
 
-**CommerceOS — guía de operación diaria**
+**URStore — guía de operación diaria**
 Versión 1.0 · 24/09/2026
 
 ---
@@ -30,7 +30,7 @@ Versión 1.0 · 24/09/2026
 
 **Credenciales de demostración (seeder):** `admin@miTienda.com` / `password`.
 
-**Cuenta de prueba de desarrollo:** `admin@commerceos.dev` / `password123`.
+**Cuenta de prueba de desarrollo:** `admin@URStore.dev` / `password123`.
 
 ### 1.2 Recuperar la contraseña
 

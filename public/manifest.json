@@ -1,6 +1,6 @@
 {
-  "name": "CommerceOS — Tu Tienda",
-  "short_name": "CommerceOS",
+  "name": "URStore — Tu Tienda",
+  "short_name": "URStore",
   "description": "Tienda en línea con las mejores ofertas",
   "start_url": "/",
   "display": "standalone",

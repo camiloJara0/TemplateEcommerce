@@ -24,9 +24,9 @@ onMounted(async () => {
 })
 
 useSeoMeta({
-  title: () => `${storeName.value || appConfig.app?.name || 'CommerceOS'} — ${appConfig.app?.tagline || 'Tu tienda'}`,
+  title: () => `${storeName.value || appConfig.app?.name || 'URStore'} — ${appConfig.app?.tagline || 'Tu tienda'}`,
   description: () => appConfig.app?.description || 'Ecommerce premium con los mejores productos, envío rápido y checkout seguro.',
-  ogTitle: () => storeName.value || appConfig.app?.name || 'CommerceOS',
+  ogTitle: () => storeName.value || appConfig.app?.name || 'URStore',
   ogDescription: () => appConfig.app?.description || 'Ecommerce premium con los mejores productos, envío rápido y checkout seguro.',
   ogType: 'website',
   twitterCard: 'summary_large_image'
@@ -39,7 +39,7 @@ useHead({
       innerHTML: JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'WebSite',
-        name: storeName.value || 'CommerceOS',
+        name: storeName.value || 'URStore',
         url: absoluteUrl('/'),
         potentialAction: {
           '@type': 'SearchAction',

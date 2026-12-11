@@ -277,7 +277,7 @@ export default defineAppConfig({
   },
 
   app: {
-    name: 'CommerceOS',
+    name: 'URStore',
     tagline: 'Tu tienda, elevada.',
     description: 'Plantilla ecommerce premium con panel admin y experiencia de compra moderna.'
   }

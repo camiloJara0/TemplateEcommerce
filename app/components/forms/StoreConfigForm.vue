@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<Props>(), {
   submitLabel: 'Guardar configuración',
   loading: false,
   initial: () => ({
-    store_name: 'CommerceOs',
+    store_name: 'URStore',
     store_tagline: 'Tu tienda en línea',
     logo: '',
     currency: 'COP',

@@ -11,12 +11,26 @@ const { date } = useFormat()
 const query = ref(typeof route.query.t === 'string' ? route.query.t : '')
 const searched = ref(false)
 
-async function search() {
+const CARRIER_LABELS: Record<string, string> = {
+  servientrega: 'Servientrega',
+  coordinadora: 'Coordinadora',
+  dhl: 'DHL',
+  fedex: 'FedEx',
+  interrapidisimo: 'Inter Rapidísimo'
+}
+
+async function search(force = false) {
   const code = query.value.trim()
   if (!code) return
   searched.value = true
-  await shipmentStore.track(code)
+  await shipmentStore.track(code, force)
 }
+
+const fuenteApi = computed(() => tracking.value?.source === 'api')
+const carrierLabel = computed(() => {
+  const carrier = String(tracking.value?.carrier ?? '')
+  return CARRIER_LABELS[carrier] ?? carrier.replace(/_/g, ' ')
+})
 
 onMounted(() => {
   if (query.value) search()
@@ -61,6 +75,18 @@ useSeoMeta({ title: 'Seguimiento de envío' })
           class="rounded-xl"
           :loading="loadingTrack"
         />
+        <UButton
+          v-if="searched && tracking"
+          type="button"
+          icon="i-lucide-refresh-cw"
+          color="neutral"
+          variant="soft"
+          size="lg"
+          class="rounded-xl"
+          aria-label="Actualizar estado del envío"
+          :loading="loadingTrack"
+          @click="search(true)"
+        />
       </form>
 
       <FeedbackSkeletonLoader
@@ -104,13 +130,31 @@ useSeoMeta({ title: 'Seguimiento de envío' })
               Pedido {{ tracking.order_numero }}
             </p>
           </div>
-          <UBadge
-            :label="shippingStatusMeta(tracking.status).label"
-            :color="shippingStatusMeta(tracking.status).color"
-            :icon="shippingStatusMeta(tracking.status).icon"
-            variant="subtle"
-            size="md"
-          />
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <UBadge
+              v-if="fuenteApi"
+              label="Datos del transportista"
+              color="success"
+              icon="i-lucide-badge-check"
+              variant="subtle"
+              size="md"
+            />
+            <UBadge
+              v-else
+              label="Estimado local"
+              color="neutral"
+              icon="i-lucide-info"
+              variant="subtle"
+              size="md"
+            />
+            <UBadge
+              :label="shippingStatusMeta(tracking.status).label"
+              :color="shippingStatusMeta(tracking.status).color"
+              :icon="shippingStatusMeta(tracking.status).icon"
+              variant="subtle"
+              size="md"
+            />
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3 text-sm">
@@ -119,7 +163,7 @@ useSeoMeta({ title: 'Seguimiento de envío' })
               Transportadora
             </p>
             <p class="font-medium capitalize">
-              {{ String(tracking.carrier).replace(/_/g, ' ') }}
+              {{ carrierLabel }}
             </p>
           </div>
           <div v-if="tracking.ciudad">
@@ -147,6 +191,20 @@ useSeoMeta({ title: 'Seguimiento de envío' })
             </p>
           </div>
         </div>
+
+        <UButton
+          v-if="tracking.tracking_url"
+          :to="tracking.tracking_url"
+          external
+          target="_blank"
+          rel="noopener"
+          icon="i-lucide-external-link"
+          color="neutral"
+          variant="soft"
+          size="sm"
+          class="self-start"
+          :label="`Ver en ${carrierLabel || 'la transportadora'}`"
+        />
 
         <USeparator v-if="tracking.events?.length" />
 

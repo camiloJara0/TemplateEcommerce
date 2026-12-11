@@ -31,7 +31,7 @@ export const useStoreConfigStore = defineStore('storeConfig', () => {
 
   const currency = computed(() => publicConfig.value?.currency ?? 'COP')
   const taxRate = computed(() => publicConfig.value?.tax_rate ?? 0)
-  const storeName = computed(() => publicConfig.value?.store_name ?? 'CommerceOS')
+  const storeName = computed(() => publicConfig.value?.store_name ?? 'URStore')
 
   const effectiveTiendaConfig = computed<TiendaConfig>(() => {
     if (!tiendaConfig.value) return DEFAULT_TIENDA_CONFIG

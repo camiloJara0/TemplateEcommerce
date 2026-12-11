@@ -22,9 +22,9 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      apiBase: 'http://localhost:8000',
+      apiBase: 'https://api.tecnimaco.com',
       // URL pública del front (SEO: canónica, og:url, hreflang, sitemap)
-      siteUrl: 'http://localhost:3000'
+      siteUrl: 'https://tecnimaco.com'
     }
   },
 

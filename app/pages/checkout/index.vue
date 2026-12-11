@@ -5,33 +5,40 @@ definePageMeta({ layout: 'client' })
 
 const cartStore = useCartStore()
 const addressStore = useAddressStore()
-const shippingStore = useShippingMethodStore()
 const orderStore = useOrderStore()
 
 const { cart, sessionId } = storeToRefs(cartStore)
 const { items: addresses, principal: principalAddress } = storeToRefs(addressStore)
-const { items: shippingMethods } = storeToRefs(shippingStore)
 const { preview, appliedCoupon } = storeToRefs(orderStore)
 
 const { currency } = useFormat()
 const toast = useToast()
 
+const CARRIER_LABELS: Record<string, string> = {
+  servientrega: 'Servientrega',
+  coordinadora: 'Coordinadora',
+  dhl: 'DHL',
+  fedex: 'FedEx',
+  interrapidisimo: 'Inter Rapidísimo'
+}
+
 const selectedAddressId = ref<number | null>(null)
-const selectedShippingId = ref<number | null>(null)
 const couponCode = ref('')
 const notes = ref('')
 const showAddressModal = ref(false)
 const submitting = ref(false)
+const quoting = ref(false)
 
 const addressOptions = computed(() => addresses.value.map(a => ({
   label: `${a.label ? a.label + ' · ' : ''}${a.ciudad} · ${a.direccion}`,
   value: a.id
 })))
 
-const shippingOptions = computed(() => shippingMethods.value.map(s => ({
-  label: `${s.name} · ${currency(s.cost)}`,
-  value: s.id
-})))
+const quote = computed(() => preview.value?.shipping_quote ?? null)
+const quoteCarrierLabel = computed(() => {
+  const carrier = String(quote.value?.carrier ?? '')
+  return CARRIER_LABELS[carrier] ?? carrier.toUpperCase()
+})
 
 const items = computed(() => cart.value?.items ?? [])
 const subtotal = computed(() => preview.value?.subtotal ?? cart.value?.subtotal ?? 0)
@@ -40,13 +47,17 @@ const tax = computed(() => preview.value?.tax ?? 0)
 const total = computed(() => preview.value?.total ?? subtotal.value)
 
 async function refreshPreview() {
-  if (!selectedAddressId.value || !selectedShippingId.value) return
-  await orderStore.getPreview({
-    session_id: sessionId.value ?? undefined,
-    address_id: selectedAddressId.value,
-    shipping_method_id: selectedShippingId.value,
-    coupon_code: couponCode.value || undefined
-  })
+  if (!selectedAddressId.value) return
+  quoting.value = true
+  try {
+    await orderStore.getPreview({
+      session_id: sessionId.value ?? undefined,
+      address_id: selectedAddressId.value,
+      coupon_code: couponCode.value || undefined
+    })
+  } finally {
+    quoting.value = false
+  }
 }
 
 async function applyCoupon() {
@@ -61,10 +72,10 @@ async function applyCoupon() {
 }
 
 async function placeOrder() {
-  if (!selectedAddressId.value || !selectedShippingId.value) {
+  if (!selectedAddressId.value) {
     toast.add({
       title: 'Datos incompletos',
-      description: 'Selecciona dirección y método de envío.',
+      description: 'Selecciona una dirección de envío.',
       color: 'warning',
       icon: 'i-lucide-alert-triangle'
     })
@@ -75,7 +86,6 @@ async function placeOrder() {
     const result = await orderStore.create({
       session_id: sessionId.value ?? undefined,
       address_id: selectedAddressId.value,
-      shipping_method_id: selectedShippingId.value,
       coupon_code: appliedCoupon.value?.coupon?.code || couponCode.value || undefined,
       notes: notes.value || undefined
     })
@@ -88,18 +98,16 @@ async function placeOrder() {
   }
 }
 
-watch([selectedAddressId, selectedShippingId], () => {
+watch(selectedAddressId, () => {
   void refreshPreview()
 })
 
 onMounted(async () => {
   await Promise.all([
     cartStore.cart ? Promise.resolve() : cartStore.load(),
-    addressStore.load(),
-    shippingStore.loadList()
+    addressStore.load()
   ])
   if (principalAddress.value) selectedAddressId.value = principalAddress.value.id
-  if (shippingMethods.value[0]) selectedShippingId.value = shippingMethods.value[0].id
 })
 
 useSeoMeta({
@@ -163,13 +171,13 @@ useSeoMeta({
                 <div class="p-4">
                   <FormsAddressForm
                     :show-principal="true"
+                    :action="addressStore.create"
                     @success="async (data) => {
                       showAddressModal = false
                       await addressStore.load(true)
                       const created = data as { id: number }
                       if (created?.id) selectedAddressId = created.id
                     }"
-                    :action="addressStore.create"
                   />
                 </div>
               </template>
@@ -192,18 +200,66 @@ useSeoMeta({
           </div>
         </section>
 
-        <!-- Envío -->
+        <!-- Envío: cotización del carrier activo según la dirección -->
         <section class="surface p-5 sm:p-6 space-y-4">
-          <h2 class="font-semibold">
-            2. Método de envío
-          </h2>
-          <UiBaseSelect
-            v-model="selectedShippingId"
-            label="Selecciona un método"
-            :items="shippingOptions"
-            placeholder="Selecciona"
-            :error="!selectedShippingId ? 'Selecciona un método' : undefined"
-          />
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="font-semibold">
+              2. Método de envío
+            </h2>
+            <UBadge
+              v-if="quote"
+              :label="quote.breakdown?.source === 'api' ? 'Cotización real' : 'Estimado'"
+              :color="quote.breakdown?.source === 'api' ? 'success' : 'neutral'"
+              :icon="quote.breakdown?.source === 'api' ? 'i-lucide-badge-check' : 'i-lucide-info'"
+              variant="subtle"
+              size="sm"
+            />
+          </div>
+
+          <div
+            v-if="!selectedAddressId"
+            class="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-4 text-sm text-slate-500 flex items-center gap-2"
+          >
+            <UIcon
+              name="i-lucide-map-pin"
+              class="size-4 shrink-0"
+            />
+            Selecciona una dirección para calcular el envío con la transportadora activa.
+          </div>
+
+          <div
+            v-else-if="quoting || !quote"
+            class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 text-sm text-slate-500 flex items-center gap-2"
+          >
+            <UIcon
+              name="i-lucide-loader-circle"
+              class="size-4 shrink-0 animate-spin"
+            />
+            Calculando envío…
+          </div>
+
+          <div
+            v-else
+            class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-2"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <UIcon
+                  name="i-lucide-truck"
+                  class="size-4 text-theme-brand"
+                />
+                <span class="font-medium">{{ quoteCarrierLabel }}</span>
+              </div>
+              <span class="font-semibold tabular-nums">{{ currency(quote.cost) }}</span>
+            </div>
+            <p
+              v-if="quote.estimated_days"
+              class="text-xs text-slate-500"
+            >
+              Entrega estimada en {{ quote.estimated_days }} día{{ quote.estimated_days === 1 ? '' : 's' }}
+              · {{ preview?.address?.ciudad ?? '' }}
+            </p>
+          </div>
         </section>
 
         <!-- Cupón + Notas -->
@@ -277,7 +333,7 @@ useSeoMeta({
           </div>
           <div class="flex justify-between">
             <span class="text-slate-500">Envío</span>
-            <span class="tabular-nums">{{ currency(shipping) }}</span>
+            <span class="tabular-nums">{{ selectedAddressId ? currency(shipping) : '—' }}</span>
           </div>
           <div class="flex justify-between text-slate-500">
             <span>Impuestos</span>
@@ -295,7 +351,7 @@ useSeoMeta({
           color="primary"
           label="Confirmar pedido"
           :loading="submitting"
-          :disabled="!selectedAddressId || !selectedShippingId"
+          :disabled="!selectedAddressId"
           class="rounded-xl cta-glow"
           @click="placeOrder"
         />

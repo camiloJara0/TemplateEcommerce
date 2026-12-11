@@ -1284,7 +1284,7 @@ export const DEFAULT_TIENDA_CONFIG: TiendaConfig = {
     borders: { radius_global: '0.75rem', radius_buttons: '1rem', radius_cards: '0.75rem' },
     spacing: { section_padding: '5rem', container_max: '80rem' },
   },
-  brand: { name: 'CommerceOS', tagline: 'Tu tienda, elevada.', logo: null, favicon: null },
+  brand: { name: 'URStore', tagline: 'Tu tienda, elevada.', logo: null, favicon: null },
   social: { instagram: null, facebook: null, twitter: null, youtube: null },
   navbar: {
     links: [

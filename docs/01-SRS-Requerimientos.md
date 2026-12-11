@@ -1,13 +1,13 @@
 # 1 · Documento de Requerimientos del Software (SRS)
 
-**CommerceOS — Plataforma de comercio electrónico tipo Shopify**
+**URStore — Plataforma de comercio electrónico tipo Shopify**
 Versión 1.0 · 24/09/2026 · Fuente verificada: código fuente + `information_schema` + suite de pruebas
 
 ---
 
 ## 0. Contexto y alcance
 
-CommerceOS es una **plantilla de ecommerce multi-nicho** (ropa, tecnología, alimentos, repuestos…) compuesta por:
+URStore es una **plantilla de ecommerce multi-nicho** (ropa, tecnología, alimentos, repuestos…) compuesta por:
 
 - **Storefront** Nuxt 4 con constructor visual de páginas.
 - **Panel administrativo** con 18 módulos operativos.
@@ -1071,7 +1071,7 @@ El objetivo de negocio es ofrecer una base reutilizable que permita poner en mar
 - `@vite-pwa/nuxt` con manifest e inyección de service worker.
 - SW propio `public/sw.js` con **background sync** del outbox (`SYNC_OUTBOX`).
 - Store `offline.ts` (417 líneas): detección de red, cola de mutaciones con actualización optimista (`_localId`), reintento automático, export/import de la cola, sincronización cada 5 minutos y al recuperar conexión.
-- Colecciones cacheadas en IndexedDB (`commerceos-offline`, stores `kv`, `outbox`, `meta`).
+- Colecciones cacheadas en IndexedDB (`URStore-offline`, stores `kv`, `outbox`, `meta`).
 - `runMutation` distingue error de red (`isNetworkError`) de error de API y actúa en consecuencia.
 
 **Gaps.** El bloque `runtimeCaching` de Workbox está **comentado** en `nuxt.config.ts` → no hay caché de respuestas API; los iconos PWA referenciados no existen en `public/`.

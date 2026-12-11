@@ -66,14 +66,14 @@ export const useShipmentStore = defineStore('shipment', () => {
     })
   }
 
-  async function track(trackingNumber: string) {
+  async function track(trackingNumber: string, force = false) {
     loadingTrack.value = true
     try {
       const { request } = useApi()
       const res = await offlineStore.loadCollection<TrackingInfo>(
         'shipments',
         () => request<TrackingInfo>(`/envios/tracking/${trackingNumber}`),
-        { key: `tracking:${trackingNumber}` }
+        { key: `tracking:${trackingNumber}`, force }
       )
       tracking.value = res
     } finally {

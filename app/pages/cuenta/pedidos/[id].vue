@@ -194,7 +194,7 @@ useSeoMeta({ title: () => current.value ? `Pedido ${current.value.order_number ?
           </h2>
           <NuxtLink
             v-if="orderShipment?.tracking_number"
-            to="/seguimiento"
+            :to="{ path: '/seguimiento', query: { t: orderShipment.tracking_number } }"
             class="text-sm text-theme-brand hover:underline inline-flex items-center gap-1"
           >
             <UIcon

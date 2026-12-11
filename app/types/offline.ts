@@ -39,7 +39,7 @@ export interface OutboxItem {
 }
 
 export interface OutboxExport {
-  app: 'CommerceOS'
+  app: 'URStore'
   version: 1
   exportedAt: string
   items: OutboxItem[]

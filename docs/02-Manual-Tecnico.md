@@ -1,6 +1,6 @@
 # 2 · Manual Técnico
 
-**CommerceOS — guía para desarrolladores**
+**URStore — guía para desarrolladores**
 Versión 1.0 · 24/09/2026 · Verificado contra `route:list`, `information_schema` y el código fuente
 
 ---
@@ -155,7 +155,7 @@ request<T>(url, { method, body, query, headers, responseType })
 
 ### 2.6 Persistencia offline
 
-- **IndexedDB** `commerceos-offline` (v1) con stores `kv`, `outbox`, `meta` (`utils/idb.ts`).
+- **IndexedDB** `URStore-offline` (v1) con stores `kv`, `outbox`, `meta` (`utils/idb.ts`).
 - **Outbox** con items `{type, resource, method, url, body, _localId}`; `syncNow()` reintenta en orden.
 - **SW** `public/sw.js`: push + mensaje `SYNC_OUTBOX` (background sync).
 - **Colecciones cacheadas** (18): productos, categorías, marcas, tags, config, etc.

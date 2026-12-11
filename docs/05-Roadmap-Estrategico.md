@@ -1,6 +1,6 @@
 # 5 · Roadmap Estratégico
 
-**CommerceOS — hoja de ruta a 4 fases**
+**URStore — hoja de ruta a 4 fases**
 Versión 1.0 · 24/09/2026 · Audiencia: dirección y Product Owner
 
 ---

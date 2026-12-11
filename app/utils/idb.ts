@@ -1,4 +1,4 @@
-const DB_NAME = 'commerceos-offline'
+const DB_NAME = 'URStore-offline'
 const DB_VERSION = 1
 
 const STORES = ['kv', 'outbox', 'meta'] as const

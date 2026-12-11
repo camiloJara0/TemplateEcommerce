@@ -1,10 +1,10 @@
-# CommerceOS — Documentación del Sistema
+# URStore — Documentación del Sistema
 
 **Plataforma de comercio electrónico tipo Shopify · Plantilla SaaS reutilizable**
 
 | Campo | Valor |
 |---|---|
-| Proyecto | CommerceOS (`template_front` + `template_back`) |
+| Proyecto | URStore (`template_front` + `template_back`) |
 | Versión del documento | 1.0 |
 | Fecha de elaboración | 24/09/2026 |
 | Estado actual | MVP funcional en evolución (ver §Estado) |

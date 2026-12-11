@@ -89,7 +89,7 @@ async function downloadReport(tipo: string, formato: string, query?: Record<stri
     responseType: 'blob'
   })
 
-  const blob = res instanceof Blob ? res : new Blob([res.data])
+  const blob = res instanceof Blob ? res : new Blob([res])
   const ext = formato === 'excel' ? 'xls' : formato
   downloadBlob(blob, `reporte-${tipo}.${ext}`)
 }

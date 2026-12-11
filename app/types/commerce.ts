@@ -69,6 +69,38 @@ export interface UpdateCartItemPayload {
   quantity: number
 }
 
+export interface GeoSuggestion {
+  label: string
+  ciudad?: string | null
+  departamento?: string | null
+  direccion?: string | null
+  codigo_postal?: string | null
+  codigo_dane?: string | null
+  fuente: 'local' | 'geoapify' | string
+}
+
+export interface GeoSuggestResponse {
+  query: string
+  fuente: string
+  suggestions: GeoSuggestion[]
+}
+
+export interface ShippingQuote {
+  carrier: Carrier | string
+  cost: number
+  estimated_days?: number | null
+  currency?: string
+  zone?: string
+  chargeable_weight?: number
+  breakdown?: {
+    source?: 'api' | 'simulado' | string
+    servicio?: string | null
+    motivo_fallback?: string
+    [key: string]: unknown
+  }
+  [key: string]: unknown
+}
+
 export interface CheckoutPreview {
   subtotal: number
   discount: number
@@ -80,6 +112,7 @@ export interface CheckoutPreview {
   items?: CartItem[]
   address?: Address | null
   shipping_method?: ShippingMethod | null
+  shipping_quote?: ShippingQuote | null
 }
 
 export interface CheckoutPreviewPayload {
@@ -188,7 +221,7 @@ export interface Order {
 export interface CreateOrderPayload {
   session_id?: string
   address_id: number
-  shipping_method_id: number
+  shipping_method_id?: number
   coupon_code?: string
   notes?: string
 }
@@ -267,6 +300,12 @@ export interface TrackingInfo {
   delivered_at?: string | null
   updated_at?: string
   created_at?: string
+  /** 'api' = consulta en vivo al transportista; 'local' = estado simulado/local. */
+  source?: 'api' | 'local' | string
+  /** Página pública de rastreo del transportista (abre en otra pestaña). */
+  tracking_url?: string | null
+  /** Detalle crudo de la API del transportista cuando source = 'api'. */
+  remote?: Record<string, unknown> | null
 }
 
 export interface AdminContact extends Contact {

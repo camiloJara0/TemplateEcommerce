@@ -1,6 +1,6 @@
 # 4 · Plan Scrum
 
-**CommerceOS — tablero de trabajo reutilizable en Trello**
+**URStore — tablero de trabajo reutilizable en Trello**
 Versión 1.0 · 24/09/2026 · Ordenado por estado: ✅ → 🟡 → 🔴
 
 ---

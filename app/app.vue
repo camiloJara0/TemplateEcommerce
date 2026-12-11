@@ -17,7 +17,7 @@ const appSettings = computed(
   () => (appConfig.app as { name?: string; description?: string } | undefined) ?? {}
 )
 
-const title = computed(() => configStore.effectiveTiendaConfig?.brand?.name || appSettings.value.name || 'CommerceOS')
+const title = computed(() => configStore.effectiveTiendaConfig?.brand?.name || appSettings.value.name || 'URStore')
 const description = computed(() => appSettings.value.description || 'Ecommerce premium')
 
 useSeoMeta({

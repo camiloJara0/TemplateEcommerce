@@ -9,6 +9,8 @@ export interface ApiRequestOptions<TBody = unknown, TQuery extends object = obje
   query?: { [K in keyof TQuery]?: string | number | boolean | null | undefined }
   headers?: Record<string, string>
   responseType?: ResponseType
+  /** Omitir los toasts de error (llamadas secundarias como autocompletado). */
+  silent?: boolean
 }
 
 interface ApiErrorBody {
@@ -46,7 +48,9 @@ export function useApi() {
         headers,
         responseType: options.responseType,
         onResponseError({ response: res }) {
-          handleError(res.status, res._data as ApiErrorBody | null | undefined)
+          if (!options.silent) {
+            handleError(res.status, res._data as ApiErrorBody | null | undefined)
+          }
         }
       })
 
