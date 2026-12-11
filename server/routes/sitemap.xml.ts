@@ -44,8 +44,8 @@ function urlEntry(loc: string, lastmod?: string | null, priority = '0.7', change
 
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
-  const origin = String(config.public.siteUrl || 'http://localhost:3000').replace(/\/+$/, '')
-  const api = String(config.public.apiBase || 'http://localhost:8000').replace(/\/+$/, '')
+  const origin = String(config.public.siteUrl || 'https://tecnimaco.com').replace(/\/+$/, '')
+  const api = String(config.public.apiBase || 'https://api.tecnimaco.com').replace(/\/+$/, '')
 
   const entries: string[] = STATIC_ROUTES.map(route => urlEntry(`${origin}${route.path}`, null, route.priority, route.changefreq))
 

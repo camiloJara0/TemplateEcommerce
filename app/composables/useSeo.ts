@@ -20,7 +20,7 @@ const TRACKING_PARAMS = [
 
 export function useSiteUrl(): string {
   const config = useRuntimeConfig()
-  const raw = String(config.public.siteUrl || 'http://localhost:3000')
+  const raw = String(config.public.siteUrl || 'https://tecnimaco.com')
   return raw.replace(/\/+$/, '')
 }
 
@@ -45,7 +45,7 @@ export function absoluteUrl(fullPath: string, base?: string): string {
     try {
       origin = useSiteUrl()
     } catch {
-      origin = 'http://localhost:3000'
+      origin = 'https://tecnimaco.com'
     }
   }
 

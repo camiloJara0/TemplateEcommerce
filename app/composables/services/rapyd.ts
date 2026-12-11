@@ -10,7 +10,7 @@ import { RAPYD_PAYMENT_METHODS, rapydApiItemToConfig } from '~/types/rapyd'
 
 export function useRapydService() {
   const config = useRuntimeConfig()
-  const apiBase = 'http://localhost:8000/api/v1' as string
+  const apiBase = 'https://api.tecnimaco.com/api/v1' as string
 
   const paymentMethods = ref<RapydPaymentMethodConfig[]>([])
   const loadingMethods = ref(false)

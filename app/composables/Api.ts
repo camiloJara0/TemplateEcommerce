@@ -1,7 +1,7 @@
 import type { ResponseType } from 'ofetch'
 import type { ApiResponse, User } from '~/types/api'
 
-const BASE_URL = 'http://localhost:8000/api/v1'
+const BASE_URL = 'https://api.tecnimaco.com/api/v1'
 
 export interface ApiRequestOptions<TBody = unknown, TQuery extends object = object> {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'

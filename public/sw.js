@@ -130,7 +130,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
 
   // API: network first
-  if (url.origin === 'http://localhost:8000') {
+  if (url.origin === 'https://api.tecnimaco.com') {
     event.respondWith(
       fetch(request)
         .then((response) => {
