@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Address;
 use App\Models\Product;
-use App\Models\ShippingMethod;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -37,13 +36,6 @@ class OrderFlowTest extends TestCase
             'es_principal' => true,
         ]);
 
-        $metodoEnvio = ShippingMethod::create([
-            'name' => 'Envío estándar',
-            'cost' => 10000,
-            'estimated_days' => 5,
-            'active' => true,
-        ]);
-
         $this->postJson('/api/v1/carrito/items', [
             'product_id' => $productId,
             'quantity' => 2,
@@ -51,19 +43,30 @@ class OrderFlowTest extends TestCase
 
         $preview = $this->postJson('/api/v1/checkout/preview', [
             'address_id' => $direccion->id,
-            'shipping_method_id' => $metodoEnvio->id,
         ])->assertStatus(200)->json('data');
 
         $this->assertEquals(64000.0, $preview['subtotal'], '2 cafés de 32000');
-        $this->assertEquals(10000.0, $preview['shipping']);
+
+        // El costo de envío sale de la cotización del carrier activo
+        // (sin credenciales → simulada): zona local Bogotá, peso mínimo 0.1 kg.
+        $costoEsperado = (config('shipping.base_cost') + 0.1 * config('shipping.cost_per_kg'))
+            * config('shipping.zones.local.multiplier')
+            * config('shipping.rate_multipliers.servientrega');
+        $this->assertEqualsWithDelta($costoEsperado, $preview['shipping'], 0.01);
+        $this->assertSame('servientrega', $preview['shipping_quote']['carrier']);
+        $this->assertSame('simulado', $preview['shipping_quote']['breakdown']['source']);
 
         $pedido = $this->postJson('/api/v1/pedidos', [
             'address_id' => $direccion->id,
-            'shipping_method_id' => $metodoEnvio->id,
         ])->assertStatus(201)->json('data');
 
         $this->assertEquals('nuevo', $pedido['status']);
         $this->assertEquals(64000.0, $pedido['subtotal']);
+        $this->assertEqualsWithDelta($costoEsperado, (float) $pedido['shipping_cost'], 0.01);
+        $this->assertDatabaseHas('orders', [
+            'id' => $pedido['id'],
+            'shipping_method_id' => null,
+        ]);
         $this->assertCount(1, $pedido['items']);
         $this->assertEquals(2, $pedido['items'][0]['quantity']);
 

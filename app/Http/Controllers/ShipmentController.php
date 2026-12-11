@@ -14,13 +14,13 @@ class ShipmentController extends Controller
     {
         $validated = $request->validate([
             'order_id' => 'required|exists:orders,id',
-            'carrier' => 'required|in:' . implode(',', array_keys(config('shipping.class_map', []))),
+            'carrier' => 'nullable|in:' . implode(',', array_keys(config('shipping.class_map', []))),
         ]);
 
         $order = \App\Models\Order::findOrFail($validated['order_id']);
 
         try {
-            $shipment = app(ShippingService::class)->crearEnvio($order, $validated['carrier']);
+            $shipment = app(ShippingService::class)->crearEnvio($order, $validated['carrier'] ?? null);
         } catch (\App\Services\Shipping\ShippingException $e) {
             return ApiResponse::error($e->getMessage(), 422, 'SHIPPING_ERROR');
         }
@@ -89,6 +89,8 @@ class ShipmentController extends Controller
             'alto' => 'nullable|numeric|min:0|max:500',
             'ciudad' => 'nullable|string|max:120',
             'pais' => 'nullable|string|max:80',
+            'codigo_postal' => 'nullable|string|max:20',
+            'valor_declarado' => 'nullable|numeric|min:0',
         ]);
 
         try {

@@ -9,7 +9,7 @@ abstract class AbstractPaymentProvider implements PaymentProvider
         return config("payments.providers.{$this->name()}", []);
     }
 
-    abstract protected function credencialesRequeridas(): array;
+    abstract public function credencialesRequeridas(): array;
 
     protected function configValida(): bool
     {

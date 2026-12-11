@@ -15,7 +15,7 @@ class StripeProvider extends AbstractPaymentProvider
         return 'stripe';
     }
 
-    protected function credencialesRequeridas(): array
+    public function credencialesRequeridas(): array
     {
         return ['secret_key'];
     }

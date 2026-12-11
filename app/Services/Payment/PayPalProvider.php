@@ -15,7 +15,7 @@ class PayPalProvider extends AbstractPaymentProvider
         return 'paypal';
     }
 
-    protected function credencialesRequeridas(): array
+    public function credencialesRequeridas(): array
     {
         return ['client_id', 'client_secret'];
     }

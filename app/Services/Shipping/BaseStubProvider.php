@@ -9,10 +9,22 @@ abstract class BaseStubProvider extends AbstractShippingProvider
 {
     public function cotizar(array $datos): array
     {
+        return $this->cotizarBase($datos);
+    }
+
+    /**
+     * Cotización simulada sin tocar ninguna API (fallback híbrido del checkout).
+     */
+    public function cotizarSimulada(array $datos): array
+    {
+        return $this->cotizarBase($datos);
+    }
+
+    protected function cotizarBase(array $datos): array
+    {
         $pesoReal = max((float) ($datos['weight'] ?? 0), 0);
         $pesoVolumetrico = $this->pesoVolumetrico($datos);
         $pesoCobrable = max($pesoReal, $pesoVolumetrico, 0.1);
-
         $zona = $this->resolverZona($datos['ciudad'] ?? '', $datos['pais'] ?? 'Colombia');
         $multiplicadorZona = (float) config("shipping.zones.{$zona}.multiplier", 1.0);
         $diasZona = (int) config("shipping.zones.{$zona}.estimated_days", 3);
@@ -99,6 +111,18 @@ abstract class BaseStubProvider extends AbstractShippingProvider
         $divisor = (float) config('shipping.volumetric_divisor', 5000);
 
         return ($largo * $ancho * $alto) / $divisor;
+    }
+
+    /**
+     * Peso cobrable (mayor entre real y volumétrico) para las APIs reales.
+     */
+    protected function pesoCobrable(array $datos): float
+    {
+        return max(
+            max((float) ($datos['weight'] ?? 0), 0),
+            $this->pesoVolumetrico($datos),
+            0.1
+        );
     }
 
     protected function resolverZona(string $ciudad, string $pais): string

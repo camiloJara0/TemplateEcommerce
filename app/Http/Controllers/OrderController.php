@@ -37,7 +37,7 @@ class OrderController extends Controller
         $validated = $request->validate([
             'session_id' => 'nullable|string',
             'address_id' => 'required|exists:addresses,id',
-            'shipping_method_id' => 'required|exists:shipping_methods,id',
+            'shipping_method_id' => 'nullable|exists:shipping_methods,id',
             'coupon_code' => 'nullable|string|max:50',
             'notes' => 'nullable|string|max:500',
         ]);

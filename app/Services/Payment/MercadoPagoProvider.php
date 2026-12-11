@@ -15,7 +15,7 @@ class MercadoPagoProvider extends AbstractPaymentProvider
         return 'mercadopago';
     }
 
-    protected function credencialesRequeridas(): array
+    public function credencialesRequeridas(): array
     {
         return ['access_token'];
     }

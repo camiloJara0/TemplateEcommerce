@@ -16,7 +16,7 @@ class PayuProvider extends AbstractPaymentProvider
         return 'payu';
     }
 
-    protected function credencialesRequeridas(): array
+    public function credencialesRequeridas(): array
     {
         return ['api_login', 'api_key', 'merchant_id'];
     }

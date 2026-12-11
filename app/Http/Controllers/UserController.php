@@ -148,7 +148,9 @@ class UserController extends Controller
 
             if ($resultado['estado'] === 'invalido') {
                 // RN-14 desviada: el externo rechazó → nunca login local.
-                return ApiResponse::error('Credenciales inválidas', 401, 'INVALID_CREDENTIALS');
+                if (!$integracion->login_fallback_local ?? true) {
+                    return ApiResponse::error('Credenciales inválidas', 401, 'INVALID_CREDENTIALS');
+                }
             }
 
             if ($resultado['estado'] === 'inactivo') {

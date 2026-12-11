@@ -812,6 +812,7 @@ class SettingsController extends Controller
                 'configured' => $configured,
                 'is_default' => $key === $default,
                 'credentials_status' => $credentialsStatus,
+                'required_fields' => $requiredFields,
             ];
         }
 
@@ -820,15 +821,12 @@ class SettingsController extends Controller
 
     public function actualizarPagos(Request $request)
     {
+        $provedores = implode(',', array_keys(config('payments.class_map', [])));
+
         $validated = $request->validate([
-            'default_provider' => 'nullable|string|in:stripe,mercadopago,paypal,wompi,rapyd',
+            'default_provider' => "nullable|string|in:{$provedores}",
             'credentials' => 'nullable|array',
-            'credentials.stripe' => 'nullable|array',
-            'credentials.mercadopago' => 'nullable|array',
-            'credentials.paypal' => 'nullable|array',
-            'credentials.wompi' => 'nullable|array',
-            'credentials.rapyd' => 'nullable|array',
-        ]);
+        ] + $this->reglasCredenciales('payments'));
 
         $credentialService = app(\App\Services\PaymentCredentialService::class);
 
@@ -839,7 +837,7 @@ class SettingsController extends Controller
 
         if (isset($validated['credentials'])) {
             foreach ($validated['credentials'] as $provider => $creds) {
-                if (is_array($creds)) {
+                if (is_array($creds) && isset(config('payments.class_map')[$provider])) {
                     $credentialService->guardar($provider, $creds);
                 }
             }
@@ -850,8 +848,10 @@ class SettingsController extends Controller
 
     public function probarProveedor(Request $request)
     {
+        $provedores = implode(',', array_keys(config('payments.class_map', [])));
+
         $validated = $request->validate([
-            'provider' => 'required|string|in:stripe,mercadopago,paypal,wompi,rapyd',
+            'provider' => "required|string|in:{$provedores}",
         ]);
 
         $credentialService = app(\App\Services\PaymentCredentialService::class);
@@ -862,5 +862,107 @@ class SettingsController extends Controller
         }
 
         return ApiResponse::error($resultado['message'], 422, 'CONNECTION_FAILED');
+    }
+
+    // ── Configuración de proveedores de envío ────────────────────────────────
+
+    public function obtenerEnvios()
+    {
+        $credentialService = app(\App\Services\ShippingCredentialService::class);
+        $default = config('shipping.default');
+        $classMap = config('shipping.class_map', []);
+
+        $data = [
+            'default_provider' => $default,
+            'providers' => [],
+        ];
+
+        foreach ($classMap as $key => $class) {
+            $configured = $credentialService->estaConfigurado($key);
+            $requiredFields = [];
+
+            if (class_exists($class)) {
+                $ref = new \ReflectionClass($class);
+                if ($ref->isSubclassOf(\App\Services\Shipping\AbstractShippingProvider::class)) {
+                    $tmp = new $class();
+                    $requiredFields = $tmp->credencialesRequeridas();
+                }
+            }
+
+            $creds = $credentialService->obtener($key);
+            $credentialsStatus = [];
+            foreach ($requiredFields as $field) {
+                $credentialsStatus[$field] = !empty($creds[$field]);
+            }
+
+            $data['providers'][$key] = [
+                'name' => $key,
+                'configured' => $configured,
+                'is_default' => $key === $default,
+                'credentials_status' => $credentialsStatus,
+                'required_fields' => $requiredFields,
+            ];
+        }
+
+        return ApiResponse::success($data);
+    }
+
+    public function actualizarEnvios(Request $request)
+    {
+        $transportistas = implode(',', array_keys(config('shipping.class_map', [])));
+
+        $validated = $request->validate([
+            'default_provider' => "nullable|string|in:{$transportistas}",
+            'credentials' => 'nullable|array',
+        ] + $this->reglasCredenciales('shipping'));
+
+        $credentialService = app(\App\Services\ShippingCredentialService::class);
+
+        if (isset($validated['default_provider'])) {
+            Setting::establecer('shipping_default_provider', $validated['default_provider'], 'envios');
+            config(['shipping.default' => $validated['default_provider']]);
+        }
+
+        if (isset($validated['credentials'])) {
+            foreach ($validated['credentials'] as $provider => $creds) {
+                if (is_array($creds) && isset(config('shipping.class_map')[$provider])) {
+                    $credentialService->guardar($provider, $creds);
+                }
+            }
+        }
+
+        return ApiResponse::success('Configuración de envíos actualizada');
+    }
+
+    public function probarEnvios(Request $request)
+    {
+        $transportistas = implode(',', array_keys(config('shipping.class_map', [])));
+
+        $validated = $request->validate([
+            'provider' => "required|string|in:{$transportistas}",
+        ]);
+
+        $credentialService = app(\App\Services\ShippingCredentialService::class);
+        $resultado = $credentialService->probarConexion($validated['provider']);
+
+        if ($resultado['success']) {
+            return ApiResponse::success($resultado, $resultado['message']);
+        }
+
+        return ApiResponse::error($resultado['message'], 422, 'CONNECTION_FAILED');
+    }
+
+    /**
+     * Reglas 'credentials.{proveedor}' dinámicas según el class_map.
+     */
+    private function reglasCredenciales(string $config): array
+    {
+        $reglas = [];
+
+        foreach (array_keys(config("{$config}.class_map", [])) as $proveedor) {
+            $reglas["credentials.{$proveedor}"] = 'nullable|array';
+        }
+
+        return $reglas;
     }
 }

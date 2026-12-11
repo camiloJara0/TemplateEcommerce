@@ -4,12 +4,16 @@ namespace App\Services;
 
 use App\Enums\OrderStatusEnum;
 use App\Enums\ShippingStatusEnum;
+use App\Models\Address;
+use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Shipment;
 use App\Models\ShipmentEvent;
 use App\Models\User;
 use App\Services\Shipping\ShippingException;
 use App\Services\Shipping\ShippingProvider;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class ShippingService
 {
@@ -38,6 +42,21 @@ class ShippingService
     public function carriersDisponibles(): array
     {
         return array_keys(config('shipping.class_map', []));
+    }
+
+    /**
+     * Carrier activo (panel → Envíos → Proveedores; guarda en la BD y se
+     * carga en config('shipping.default') en cada request).
+     */
+    public function carrierActivo(): string
+    {
+        $default = config('shipping.default');
+
+        if (!$default || !isset(config('shipping.class_map')[$default])) {
+            $default = array_key_first(config('shipping.class_map', [])) ?: 'servientrega';
+        }
+
+        return $default;
     }
 
     public function cotizar(array $datos, ?string $carrier = null): array
@@ -69,15 +88,74 @@ class ShippingService
 
         $peso = $this->pesoReal($order);
 
-        return $this->cotizar([
-            'weight' => $peso,
-            'ciudad' => $order->address->ciudad,
-            'pais' => $order->address->pais,
-        ], $carrier);
+        return $this->cotizar($this->datosDePedido($order, $peso), $carrier);
     }
 
-    public function crearEnvio(Order $order, string $carrier): Shipment
+    /**
+     * Cotización para el checkout: única opción = carrier activo
+     * (shipping_default_provider). Con credenciales usa la API real; si la API
+     * falla cae a la simulada (modo híbrido, nunca rompe el checkout).
+     * Cachea 60 s para que preview y creación del pedido cobren lo mismo.
+     */
+    public function cotizarCheckout(Cart $cart, ?Address $address): ?array
     {
+        if (!$address) {
+            return null;
+        }
+
+        $carrier = $this->carrierActivo();
+        $peso = $this->pesoCarrito($cart);
+
+        $datos = [
+            'weight' => $peso,
+            'ciudad' => $address->ciudad,
+            'pais' => $address->pais,
+            'codigo_postal' => $address->codigo_postal,
+            'direccion' => $address->direccion,
+            'valor_declarado' => round($cart->subtotal(), 2),
+            'destinatario' => $cart->user?->nombre,
+        ];
+
+        $clave = 'checkout_quote_' . md5(implode('|', [
+            $carrier,
+            (string) $address->ciudad,
+            (string) $address->codigo_postal,
+            (string) $address->pais,
+            (string) $peso,
+            (string) $datos['valor_declarado'],
+        ]));
+
+        return Cache::remember($clave, now()->addMinute(), function () use ($datos, $carrier) {
+            try {
+                $quote = $this->proveedor($carrier)->cotizar($datos);
+            } catch (ShippingException $e) {
+                Log::warning("Cotización de checkout cayó a simulada ({$carrier}): " . $e->getMessage());
+                $quote = $this->proveedor($carrier)->cotizarSimulada($datos);
+                $quote['breakdown']['motivo_fallback'] = $e->getMessage();
+            }
+
+            if (!isset($quote['breakdown']['source'])) {
+                $quote['breakdown']['source'] = 'simulado';
+            }
+
+            return $quote;
+        });
+    }
+
+    /**
+     * Peso total del carrito (peso del producto × cantidad).
+     */
+    protected function pesoCarrito(Cart $cart): float
+    {
+        return (float) $cart->items()->get()->sum(
+            fn ($item) => (float) ($item->product?->weight ?? 0) * $item->quantity
+        );
+    }
+
+    public function crearEnvio(Order $order, ?string $carrier = null): Shipment
+    {
+        $carrier = $carrier ?: $this->carrierActivo();
+
         if (!$order->address) {
             throw new ShippingException('El pedido no tiene dirección de envío');
         }
@@ -89,11 +167,7 @@ class ShippingService
         $direccion = $order->address;
         $peso = $this->pesoReal($order);
 
-        $cotizacion = $this->cotizar([
-            'weight' => $peso,
-            'ciudad' => $direccion->ciudad,
-            'pais' => $direccion->pais,
-        ], $carrier);
+        $cotizacion = $this->cotizar($this->datosDePedido($order, $peso), $carrier);
 
         $shipment = Shipment::create([
             'order_id' => $order->id,
@@ -128,7 +202,7 @@ class ShippingService
             throw new ShippingException('Envío no encontrado');
         }
 
-        return [
+        $resultado = [
             'tracking_number' => $shipment->tracking_number,
             'carrier' => $shipment->carrier,
             'status' => $shipment->status,
@@ -138,6 +212,8 @@ class ShippingService
             'estimated_delivery' => $shipment->estimated_delivery?->toDateString(),
             'delivered_at' => $shipment->delivered_at?->toDateTimeString(),
             'updated_at' => $shipment->updated_at?->toDateTimeString(),
+            'source' => 'local',
+            'tracking_url' => $this->urlDeSeguimiento($shipment->carrier, $trackingNumber),
             'events' => $shipment->events
                 ->sortByDesc('occurred_at')
                 ->values()
@@ -148,6 +224,73 @@ class ShippingService
                     'date' => $evento->occurred_at?->toDateTimeString(),
                 ]),
         ];
+
+        // Enriquecer con el estado en vivo del transportista (si tiene API).
+        try {
+            $remoto = $this->proveedor($shipment->carrier)->consultarTracking($trackingNumber);
+        } catch (\Throwable $e) {
+            $remoto = null;
+        }
+
+        if (is_array($remoto) && ($remoto['source'] ?? '') === 'api') {
+            $resultado['source'] = 'api';
+            $resultado['remote'] = $remoto['remote'] ?? null;
+
+            if (!empty($remoto['remote']['status'])) {
+                $resultado['status'] = $remoto['remote']['status'];
+            }
+
+            if (!empty($remoto['remote']['estimated_delivery'])) {
+                $resultado['estimated_delivery'] = $remoto['remote']['estimated_delivery'];
+            }
+
+            if (!empty($remoto['remote']['tracking_url'])) {
+                $resultado['tracking_url'] = $remoto['remote']['tracking_url'];
+            }
+
+            if (!empty($remoto['remote']['events']) && is_array($remoto['remote']['events'])) {
+                $resultado['events'] = $this->fusionarEventos(
+                    $resultado['events'],
+                    collect($remoto['remote']['events'])
+                );
+            }
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Une los eventos locales con los reportados en vivo por el transportista,
+     * normalizados a { status, description, location, date } en orden descendente.
+     */
+    private function fusionarEventos($locales, $remotos): array
+    {
+        $normalizados = $remotos->map(fn (array $evento) => [
+            'status' => $evento['status'] ?? null,
+            'description' => $evento['description'] ?? null,
+            'location' => $evento['location'] ?? null,
+            'date' => $evento['date'] ?? null,
+        ]);
+
+        return $normalizados
+            ->merge($locales)
+            ->unique(fn (array $evento) => mb_strtolower(trim((string) ($evento['description'] ?? ''))).'|'.($evento['date'] ?? ''))
+            ->sortByDesc(fn (array $evento) => (string) ($evento['date'] ?? ''))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Página pública de rastreo del transportista (config shipping.tracking_urls).
+     */
+    private function urlDeSeguimiento(string $carrier, string $trackingNumber): ?string
+    {
+        $plantilla = config("shipping.tracking_urls.{$carrier}");
+        if (!$plantilla) {
+            return null;
+        }
+
+        return str_replace(':numero', rawurlencode($trackingNumber), $plantilla);
     }
 
     public function actualizarEstado(Shipment $shipment, string $estado): Shipment
@@ -208,6 +351,27 @@ class ShippingService
         return (float) $order->items->sum(
             fn ($item) => (float) ($item->product?->weight ?? 0) * $item->quantity
         );
+    }
+
+    /**
+     * Datos de cotización completos para las APIs reales de transportistas.
+     *
+     * @return array<string, mixed>
+     */
+    protected function datosDePedido(Order $order, float $peso): array
+    {
+        $direccion = $order->address;
+
+        return [
+            'weight' => $peso,
+            'ciudad' => $direccion->ciudad,
+            'pais' => $direccion->pais,
+            'codigo_postal' => $direccion->codigo_postal,
+            'direccion' => $direccion->direccion,
+            'telefono' => $direccion->telefono,
+            'valor_declarado' => (float) $order->total,
+            'destinatario' => $order->user?->nombre,
+        ];
     }
 
     protected function sincronizarPedido(Order $order, string $estadoShipment): void

@@ -17,7 +17,7 @@ class RapydProvider extends AbstractPaymentProvider
         return 'rapyd';
     }
 
-    protected function credencialesRequeridas(): array
+    public function credencialesRequeridas(): array
     {
         return ['access_key', 'secret_key'];
     }

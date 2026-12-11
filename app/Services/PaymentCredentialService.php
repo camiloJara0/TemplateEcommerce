@@ -135,9 +135,12 @@ class PaymentCredentialService
         }
 
         // Asegurar que la config runtime tenga las credenciales actualizadas
+        // (solo no vacías: no pisar valores ya cargados en config)
         $creds = $this->obtener($provider);
         foreach ($creds as $key => $value) {
-            config(["payments.providers.{$provider}.{$key}" => $value]);
+            if ($value !== null && $value !== '') {
+                config(["payments.providers.{$provider}.{$key}" => $value]);
+            }
         }
 
         $instance = app($class);

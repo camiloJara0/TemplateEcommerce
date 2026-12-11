@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\PaymentCredentialService;
+use App\Services\ShippingCredentialService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 
@@ -16,6 +17,7 @@ class AppServiceProvider extends ServiceProvider
     public function register()
     {
         $this->app->singleton(PaymentCredentialService::class);
+        $this->app->singleton(ShippingCredentialService::class);
     }
 
     /**
@@ -27,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->asegurarConfigOpenSsl();
         $this->cargarCredencialesPagos();
+        $this->cargarCredencialesEnvios();
     }
 
     private function cargarCredencialesPagos(): void
@@ -36,6 +39,19 @@ class AppServiceProvider extends ServiceProvider
             try {
                 if (DB::getSchemaBuilder()->hasTable('settings')) {
                     app(PaymentCredentialService::class)->cargarEnConfig();
+                }
+            } catch (\Throwable $e) {
+                // Silenciar errores durante migraciones o DB no disponible
+            }
+        }
+    }
+
+    private function cargarCredencialesEnvios(): void
+    {
+        if (!$this->app->runningInConsole() && !$this->app->runningUnitTests()) {
+            try {
+                if (DB::getSchemaBuilder()->hasTable('settings')) {
+                    app(ShippingCredentialService::class)->cargarEnConfig();
                 }
             } catch (\Throwable $e) {
                 // Silenciar errores durante migraciones o DB no disponible

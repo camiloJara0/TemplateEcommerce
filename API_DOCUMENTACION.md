@@ -53,12 +53,18 @@ Autenticación: cabecera `Authorization: Bearer {token}`. Los tokens expiran a l
 
 | Método | Ruta | Body |
 |--------|------|------|
-| POST | `/v1/checkout/preview` | `session_id`(opc), `address_id`(opc), `shipping_method_id`(opc), `coupon_code`(opc) → `{ subtotal, discount, shipping, tax, total, currency }` |
-| POST | `/v1/pedidos` | `session_id`(opc), `address_id`**, `shipping_method_id`**, `coupon_code`(opc), `notes` → pedido creado |
+| POST | `/v1/checkout/preview` | `session_id`(opc), `address_id`(opc), `shipping_method_id`(opc), `coupon_code`(opc) → `{ subtotal, discount, shipping, tax, total, currency, shipping_quote: { carrier, cost, estimated_days, breakdown.source } }` (envío = cotización del carrier activo con la dirección dada; sin dirección `shipping = 0`) |
+| POST | `/v1/pedidos` | `session_id`(opc), `address_id`**, `shipping_method_id`(opc), `coupon_code`(opc), `notes` → pedido creado (si no llega método, usa el carrier activo y guarda el costo cotizado) |
 | POST | `/v1/pedidos/{id}/pagar` | `provider` (`stripe`, `mercadopago`, `paypal`, `wompi`), `reference`(opc) |
 | GET | `/v1/pedidos` | pedidos del usuario (paginado, `per_page`) |
 | GET | `/v1/pedidos/{id}` | detalle + items + historial + pagos |
 | POST | `/v1/cupones/aplicar` | `code`, `subtotal`, `shipping`(opc) → validación del cupón |
+
+### Autocompletado de direcciones (público)
+
+| Método | Ruta | Query |
+|--------|------|------|
+| GET | `/v1/geo/sugerencias` | `q` (mín. 3), `pais`(opc, default Colombia) → `{ query, fuente: local\|geoapify\|mixto\|none, suggestions: [{ label, ciudad, departamento, direccion, codigo_postal, fuente }] }` — dataset local + proxy Geoapify (`GEOAPIFY_API_KEY` nunca se expone); throttle 30/min, cache 30 min |
 
 ## 6. Reseñas (cliente autenticado)
 
@@ -87,7 +93,7 @@ Autenticación: cabecera `Authorization: Bearer {token}`. Los tokens expiran a l
 
 | Método | Ruta |
 |--------|------|
-| GET | `/v1/envios/tracking/{trackingNumber}` | — |
+| GET | `/v1/envios/tracking/{trackingNumber}` | → `{ tracking_number, carrier, status, events[], source: 'api'\|'local', tracking_url, estimated_delivery, order_numero, destinatario, ciudad }` — `source='api'` cuando el transportista confirmó en vivo; `tracking_url` enlaza a la página pública del carrier |
 
 ## 10. Configuración pública de la tienda (landing)
 

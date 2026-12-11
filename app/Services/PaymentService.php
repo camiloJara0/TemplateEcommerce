@@ -169,7 +169,7 @@ class PaymentService
             return;
         }
 
-        if (!$order->shipping_method_id) {
+        if (!$order->address) {
             return;
         }
 

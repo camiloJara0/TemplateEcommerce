@@ -20,7 +20,7 @@ class WompiProvider extends AbstractPaymentProvider
         return 'wompi';
     }
 
-    protected function credencialesRequeridas(): array
+    public function credencialesRequeridas(): array
     {
         return ['public_key', 'private_key'];
     }

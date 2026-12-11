@@ -7,6 +7,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GeoController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\IntegrationController;
 use App\Http\Controllers\NotificationController;
@@ -96,6 +97,9 @@ Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
 
     // Cotización pública de envíos (checkout)
     Route::post('/envios/cotizar', [ShipmentController::class, 'cotizar'])->middleware('throttle:30,1');
+
+    // Autocompletado de direcciones (dataset local + Geoapify vía proxy)
+    Route::get('/geo/sugerencias', [GeoController::class, 'sugerencias'])->middleware('throttle:30,1');
 
     // Contacto y newsletter (público)
     Route::post('/contact', [ContactMessageController::class, 'store']);
@@ -313,6 +317,12 @@ Route::middleware(['auth:sanctum', 'check.token.expiration'])->prefix('v1/admin'
     // Configuración de pagos
     Route::get('/configuracion/pagos', [SettingsController::class, 'obtenerPagos'])->middleware('permission:configuracion.ver');
     Route::put('/configuracion/pagos', [SettingsController::class, 'actualizarPagos'])->middleware('permission:configuracion.editar');
+    Route::post('/configuracion/pagos/probar', [SettingsController::class, 'probarProveedor'])->middleware('permission:configuracion.ver');
+
+    // Configuración de proveedores de envío
+    Route::get('/configuracion/envios', [SettingsController::class, 'obtenerEnvios'])->middleware('permission:configuracion.ver');
+    Route::put('/configuracion/envios', [SettingsController::class, 'actualizarEnvios'])->middleware('permission:configuracion.editar');
+    Route::post('/configuracion/envios/probar', [SettingsController::class, 'probarEnvios'])->middleware('permission:configuracion.ver');
 
     // Upload de imágenes para page builder
     Route::post('/upload', [UploadController::class, 'store'])->middleware('permission:configuracion.editar');
